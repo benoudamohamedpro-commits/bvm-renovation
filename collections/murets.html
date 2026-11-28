@@ -2241,7 +2241,9 @@ rgb(var(--color-border-rgb) / 1.0); --border-radius: 0px;
   .pxa__cmp{--p:50%;position:relative;aspect-ratio:3/4;border-radius:16px;overflow:hidden;box-shadow:0 18px 44px rgba(0,40,90,.18);cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none;background:#e9edf3;}
   .pxa__img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;}
   .pxa__before{clip-path:inset(0 calc(100% - var(--p)) 0 0);}
-  .pxa__handle{position:absolute;top:0;bottom:0;left:var(--p);width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 10px rgba(0,0,0,.35);outline:none;}
+  .pxa__handle{position:absolute;top:0;bottom:0;left:var(--p);width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 10px rgba(0,0,0,.35);outline:none;touch-action:none;}
+  .pxa__handle::before{content:"";position:absolute;top:0;bottom:0;left:-24px;right:-24px;}
+  .pxa__before{will-change:clip-path;}
   .pxa__knob{position:absolute;top:50%;left:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#fff;color:#0055A4;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.25);border:3px solid #0055A4;}
   .pxa__knob svg{width:24px;height:24px;}
   .pxa__handle:focus-visible .pxa__knob{box-shadow:0 0 0 4px rgba(239,65,53,.5);}
@@ -2284,16 +2286,19 @@ rgb(var(--color-border-rgb) / 1.0); --border-radius: 0px;
   window.addEventListener('resize',upd);
   upd();
   root.querySelectorAll('.pxa__cmp').forEach(function(c){
-    var h=c.querySelector('.pxa__handle'),drag=false,sx=0,sy=0,lock=null;
-    function set(p){p=Math.max(0,Math.min(100,p));c.style.setProperty('--p',p+'%');h.setAttribute('aria-valuenow',Math.round(p));}
+    var h=c.querySelector('.pxa__handle'),drag=false,sx=0,sy=0,lock=null,want=50,raf=0,t=[];
+    function paint(){raf=0;c.style.setProperty('--p',want+'%');h.setAttribute('aria-valuenow',Math.round(want));}
+    function set(p){want=Math.max(0,Math.min(100,p));if(!raf)raf=requestAnimationFrame(paint);}
     function at(e){var r=c.getBoundingClientRect();set((e.clientX-r.left)/r.width*100);}
-    c.addEventListener('pointerdown',function(e){drag=true;sx=e.clientX;sy=e.clientY;lock=e.pointerType==='mouse'?'x':null;c.setPointerCapture(e.pointerId);if(lock)at(e);});
-    c.addEventListener('pointermove',function(e){if(!drag)return;if(!lock){var dx=Math.abs(e.clientX-sx),dy=Math.abs(e.clientY-sy);if(dx<6&&dy<6)return;lock=dx>dy?'x':'y';}if(lock==='x')at(e);});
+    function calm(){t.forEach(clearTimeout);t=[];c.classList.remove('is-anim');}
+    function grab(e){lock='x';try{c.setPointerCapture(e.pointerId);}catch(_){}}
+    c.addEventListener('pointerdown',function(e){calm();drag=true;sx=e.clientX;sy=e.clientY;lock=null;if(e.pointerType==='mouse'||h.contains(e.target)){grab(e);at(e);}});
+    c.addEventListener('pointermove',function(e){if(!drag)return;if(!lock){var dx=Math.abs(e.clientX-sx),dy=Math.abs(e.clientY-sy);if(dx<4&&dy<4)return;if(dx>=dy){grab(e);}else{drag=false;return;}}at(e);});
     function end(){drag=false;lock=null;}
-    c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
-    h.addEventListener('keydown',function(e){var v=+h.getAttribute('aria-valuenow');if(e.key==='ArrowLeft'){set(v-5);e.preventDefault();}if(e.key==='ArrowRight'){set(v+5);e.preventDefault();}});
+    c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);c.addEventListener('lostpointercapture',end);
+    h.addEventListener('keydown',function(e){var v=+h.getAttribute('aria-valuenow');if(e.key==='ArrowLeft'){calm();set(v-5);e.preventDefault();}if(e.key==='ArrowRight'){calm();set(v+5);e.preventDefault();}});
     if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
-      var io=new IntersectionObserver(function(en){if(!en[0].isIntersecting)return;io.disconnect();c.classList.add('is-anim');set(20);setTimeout(function(){set(80);},700);setTimeout(function(){set(50);},1400);setTimeout(function(){c.classList.remove('is-anim');},2100);},{threshold:.6});
+      var io=new IntersectionObserver(function(en){if(!en[0].isIntersecting)return;io.disconnect();if(drag)return;c.classList.add('is-anim');set(20);t.push(setTimeout(function(){set(80);},700),setTimeout(function(){set(50);},1400),setTimeout(function(){c.classList.remove('is-anim');},2100));},{threshold:.6});
       io.observe(c);
     }
   });
@@ -3179,13 +3184,13 @@ rgb(var(--color-border-rgb) / 1.0); --border-radius: 0px;
     </div>
     <aside class="btp-devis__aside">
       <h3>Coordonnées</h3><p><strong>BVM Rénovation</strong></p>
-      <p>Nous intervenons dans tout le Var.</p><p><a href="tel:+33760578407">+33 7 60 57 84 07</a></p>
-      <a class="btp-devis__whatsapp" href="https://wa.me/33760578407" target="_blank" rel="noopener">Nous contacter sur WhatsApp</a>
+      <p>Nous intervenons dans tout le Var.</p><p><a href="https://wa.me/33760578407" target="_blank" rel="noopener">WhatsApp · +33 7 60 57 84 07</a></p>
     </aside>
   </div>
 </section>
 <style>
   .btp-devis { padding: 64px 20px; }
+  .btp-devis__aside a[href*="wa.me"] { padding: 14px 22px; white-space: nowrap; }
   .btp-devis__inner { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 48px; }
   .btp-devis h2 { margin: 0 0 16px; font-size: clamp(1.8rem, 3vw, 2.3rem); }
   .btp-devis__intro { margin: 0 0 22px; line-height: 1.6; color: rgba(var(--color-foreground-rgb), .72); }
